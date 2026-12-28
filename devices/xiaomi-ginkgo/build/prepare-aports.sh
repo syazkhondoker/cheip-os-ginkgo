@@ -9,6 +9,7 @@ mkdir -p "$PMA/device/testing"
 rm -rf "$PMA/device/testing/device-xiaomi-ginkgo" "$PMA/device/testing/linux-postmarketos-qcom-sm6125"
 cp -r "$DEV/pmaports/device-xiaomi-ginkgo" "$PMA/device/testing/"
 cp -r "$DEV/pmaports/linux-postmarketos-qcom-sm6125" "$PMA/device/testing/"
+sh "$DEV/build/apply-kernel-patches.sh" "$PMA/device/testing/linux-postmarketos-qcom-sm6125" "$REPO"
 
 # Set both device and ui=cheip (OpenRC / edge channel) before creating chroot_native,
 # otherwise pmbootstrap init's default UI selects systemd-edge and fails later.

@@ -40,3 +40,10 @@ Back to Android: boot into fastboot (`Volume Down + Power`) and flash the stock 
 - [`pmaports/linux-postmarketos-qcom-sm6125/`](pmaports/linux-postmarketos-qcom-sm6125): mainline Linux `7.0` kernel package + `ginkgo.fragment` config.
 - [`pkg/`](pkg): `cheip-device-xiaomi-ginkgo` package (`shell.env` for Adreno 610 / `SLINT_SCALE_FACTOR=3`, backlight udev rule, USB SSH bring-up).
 - [`build/prepare-aports.sh`](build/prepare-aports.sh): injects the local `pmaports` packages during Cheip OS image builds.
+- [`kernel/`](kernel): numbered kernel patches applied on top of vanilla mainline Linux. Nothing here depends on another person's prebuilt boot image or out-of-tree source dump.
+
+## Kernel bring-up (why vanilla 6.18/7.0 did not boot)
+
+Upstream `sm6125-xiaomi-ginkgo.dts` still has `qcom,board-id = <22 0>` (0x16) instead of this unit's `0x22`, wrong `gpio-reserved-ranges` that makes TLMM raise an SError at ~5.7s, and an enabled `sdhc_2` that stalls eMMC; `sm6125.dtsi` has no debug UART node. The patches in `kernel/` fix these four boot blockers and are applied automatically by `build/apply-kernel-patches.sh` from all boot/image workflows.
+
+Test kernel-only builds with `fastboot boot` before writing the `boot` partition. Next parts, one patch set at a time: display (Tianma NT36672A MDSS/DSI), SPI touch, Wi-Fi, battery/charging, GPU, audio, modem.

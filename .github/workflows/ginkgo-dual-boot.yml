@@ -43,6 +43,7 @@ jobs:
           mkdir -p "$APORTS/device/testing"
           cp -r devices/xiaomi-ginkgo/pmaports/device-xiaomi-ginkgo "$APORTS/device/testing/"
           cp -r devices/xiaomi-ginkgo/pmaports/linux-postmarketos-qcom-sm6125 "$APORTS/device/testing/"
+          sh devices/xiaomi-ginkgo/build/apply-kernel-patches.sh "$APORTS/device/testing/linux-postmarketos-qcom-sm6125" "$PWD"
           sed -i 's/^pkgver=.*/pkgver=${{ matrix.kernel }}/' "$APORTS/device/testing/linux-postmarketos-qcom-sm6125/APKBUILD"
           sed -i '1 s/^/# Mainline Linux ${{ matrix.kernel }} kernel for Xiaomi Redmi Note 8 (SM6125 \/ ginkgo).\n/' "$APORTS/device/testing/linux-postmarketos-qcom-sm6125/APKBUILD"
           pmbootstrap config device xiaomi-ginkgo

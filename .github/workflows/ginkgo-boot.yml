@@ -39,6 +39,7 @@ jobs:
           mkdir -p "$APORTS/device/testing"
           cp -r devices/xiaomi-ginkgo/pmaports/device-xiaomi-ginkgo "$APORTS/device/testing/"
           cp -r devices/xiaomi-ginkgo/pmaports/linux-postmarketos-qcom-sm6125 "$APORTS/device/testing/"
+          sh devices/xiaomi-ginkgo/build/apply-kernel-patches.sh "$APORTS/device/testing/linux-postmarketos-qcom-sm6125" "$PWD"
           pmbootstrap config device xiaomi-ginkgo
           pmbootstrap config ui console
           pmbootstrap checksum device-xiaomi-ginkgo linux-postmarketos-qcom-sm6125
