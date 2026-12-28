@@ -1,0 +1,81 @@
+name: Ginkgo boot image (upstream Linux 7.0)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  boot:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install pmbootstrap dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq git openssl python3 kpartx xz-utils
+
+      - name: Set up pmbootstrap
+        run: |
+          git clone --depth 1 https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git "$HOME/pmbootstrap"
+          python3 tools/patch_pmbootstrap.py "$HOME/pmbootstrap"
+          mkdir -p "$HOME/.local/bin"
+          ln -s "$HOME/pmbootstrap/pmbootstrap.py" "$HOME/.local/bin/pmbootstrap"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - name: Prepare ginkgo kernel/device packages
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          sudo modprobe loop || true
+          yes "" | pmbootstrap init || true
+          pmbootstrap config device xiaomi-ginkgo
+          pmbootstrap config ui console
+          APORTS=$(pmbootstrap config aports)
+          echo "APORTS=$APORTS" >> "$GITHUB_ENV"
+          rm -rf "$APORTS/device/testing/device-xiaomi-ginkgo" "$APORTS/device/testing/linux-postmarketos-qcom-sm6125"
+          mkdir -p "$APORTS/device/testing"
+          cp -r devices/xiaomi-ginkgo/pmaports/device-xiaomi-ginkgo "$APORTS/device/testing/"
+          cp -r devices/xiaomi-ginkgo/pmaports/linux-postmarketos-qcom-sm6125 "$APORTS/device/testing/"
+          pmbootstrap config device xiaomi-ginkgo
+          pmbootstrap config ui console
+          pmbootstrap checksum device-xiaomi-ginkgo linux-postmarketos-qcom-sm6125
+
+      - name: Signing key
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          WORK=$(pmbootstrap config work)
+          mkdir -p "$WORK/config_abuild" "$WORK/config_apk_keys"
+          openssl genrsa -out /tmp/ginkgo.rsa 2048
+          openssl rsa -in /tmp/ginkgo.rsa -pubout -out keys/cheip-os.rsa.pub
+          cp /tmp/ginkgo.rsa "$WORK/config_abuild/cheip-os.rsa"
+          cp keys/cheip-os.rsa.pub "$WORK/config_abuild/cheip-os.rsa.pub"
+          cp keys/cheip-os.rsa.pub "$WORK/config_apk_keys/cheip-os.rsa.pub"
+          echo 'PACKAGER_PRIVKEY="/home/pmos/.abuild/cheip-os.rsa"' > "$WORK/config_abuild/abuild.conf"
+          chmod 600 "$WORK/config_abuild/cheip-os.rsa"
+          sudo chown -R 12345:12345 "$WORK/config_abuild"
+
+      - name: Build upstream 7.0 ginkgo kernel and boot image
+        run: |
+          set -eux
+          export PATH="$HOME/.local/bin:$PATH"
+          pmbootstrap build --arch aarch64 linux-postmarketos-qcom-sm6125
+          pmbootstrap -y install --zap --password ginkgo-test
+          EXP=$(mktemp -d)
+          pmbootstrap export "$EXP"
+          test -s "$EXP/boot.img"
+          mkdir -p out
+          cp -L "$EXP/boot.img" out/ginkgo-upstream-7.0-boot.img
+          sha256sum out/ginkgo-upstream-7.0-boot.img > out/ginkgo-upstream-7.0-boot.img.sha256
+
+      - name: Upload boot image
+        uses: actions/upload-artifact@v4
+        with:
+          name: ginkgo-upstream-7.0-boot
+          path: |
+            out/ginkgo-upstream-7.0-boot.img
+            out/ginkgo-upstream-7.0-boot.img.sha256
+          if-no-files-found: error
+          retention-days: 14
