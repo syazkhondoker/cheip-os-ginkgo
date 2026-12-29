@@ -42,24 +42,21 @@ CONFIG_PHY_QCOM_QUSB2=y
 CONFIG_PHY_QCOM_QMP=y
 CONFIG_PHY_QCOM_QMP_USB=y
 
-# DRM / MDSS / DSI — Tianma NT36672A 1080x2340 + Adreno 610
-# Note: arm64 defconfig sets QCOM_LLCC=m, QCOM_OCMEM=m, LEDS_CLASS_MULTICOLOR=m,
-# which silently downgrade DRM_MSM and LEDS_QCOM_LPG to =m unless forced =y here.
+# Display (bring-up baseline): bootloader framebuffer + fbcon only.
+# Upstream sm6125-xiaomi-ginkgo.dts has a simple-framebuffer@5c000000 but no
+# MDSS/DSI panel node yet. Enabling DRM_SIMPLEDRM and DRM_MSM together with
+# FB_SIMPLE makes two drivers fight over the bootloader's framebuffer: the
+# backlight comes on for a couple of seconds and then the screen goes black.
+# Keep one owner (fbdev simplefb) until the Tianma NT36672A MDSS/DSI panel
+# stack is wired in the device tree.
 CONFIG_QCOM_LLCC=y
 CONFIG_QCOM_OCMEM=y
 CONFIG_QCOM_MDT_LOADER=y
 CONFIG_QCOM_UBWC_CONFIG=y
 CONFIG_SYSFB_SIMPLEFB=y
-CONFIG_DRM_SIMPLEDRM=y
 CONFIG_FB_SIMPLE=y
-CONFIG_DRM=y
-CONFIG_DRM_MSM=y
-CONFIG_DRM_MSM_MDSS=y
-CONFIG_DRM_MSM_DPU=y
-CONFIG_DRM_MSM_DSI=y
-CONFIG_DRM_MSM_DSI_14NM_PHY=y
-CONFIG_DRM_MSM_KMS=y
-CONFIG_DRM_MSM_KMS_FBDEV=y
+# CONFIG_DRM_SIMPLEDRM is not set
+# CONFIG_DRM_MSM is not set
 CONFIG_BACKLIGHT_CLASS_DEVICE=y
 CONFIG_BACKLIGHT_GPIO=y
 CONFIG_BACKLIGHT_PWM=y
@@ -73,11 +70,14 @@ CONFIG_DRM_PANEL_NOVATEK_NT36672A=y
 CONFIG_DRM_MIPI_DSI=y
 CONFIG_REGULATOR_QPNP_LCDB=y
 
-# Framebuffer console
+# Framebuffer console: show the Linux logo and kernel log on the panel
+CONFIG_CONSOLE_LOGLEVEL_DEFAULT=7
 CONFIG_VT=y
 CONFIG_VT_CONSOLE=y
 CONFIG_FRAMEBUFFER_CONSOLE=y
 CONFIG_FRAMEBUFFER_CONSOLE_DETECT_PRIMARY=y
+CONFIG_LOGO=y
+CONFIG_LOGO_LINUX_CLUT224=y
 CONFIG_FB=y
 CONFIG_REGULATOR_FIXED_VOLTAGE=y
 CONFIG_NEW_LEDS=y
